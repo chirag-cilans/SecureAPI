@@ -1,0 +1,7 @@
+# Environment and secrets (use .env.example for committed template)
+.env
+.env.local
+*.sqlite3
+__pycache__/
+*.pyc
+media/

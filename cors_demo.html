@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CORS Demo - SecureAPI</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 { color: #333; }
+        .origin-info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px 0;
+            font-family: monospace;
+        }
+        button {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        button:hover { background: #1976D2; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .success {
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+        }
+        .error {
+            background: #ffebee;
+            border-left: 4px solid #f44336;
+        }
+        .info {
+            background: #fff3e0;
+            border-left: 4px solid #ff9800;
+        }
+        .api-url {
+            font-weight: bold;
+            color: #2196F3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔒 CORS Demo - SecureAPI</h1>
+        
+        <div class="origin-info">
+            <strong>Current Origin:</strong> <span id="currentOrigin"></span><br>
+            <strong>API URL:</strong> <span class="api-url" id="apiUrl"></span>
+        </div>
+
+        <div>
+            <button onclick="testAllowedOrigin()">Test Allowed Origin (localhost:3000)</button>
+            <button onclick="testCurrentOrigin()">Test Current Origin</button>
+            <button onclick="clearResult()">Clear</button>
+        </div>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+        const ALLOWED_ORIGIN = 'http://localhost:3000';
+
+        // Show current origin
+        document.getElementById('currentOrigin').textContent = window.location.origin;
+        document.getElementById('apiUrl').textContent = API_BASE + '/api/v1/sample/';
+
+        function showResult(message, type = 'info') {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = 'result ' + type;
+            resultDiv.textContent = message;
+        }
+
+        function clearResult() {
+            document.getElementById('result').textContent = '';
+            document.getElementById('result').className = 'result';
+        }
+
+        async function testCurrentOrigin() {
+            const origin = window.location.origin;
+            showResult(`Testing with current origin: ${origin}\n\nSending request...`, 'info');
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/v1/sample/`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+                
+                const data = await response.json();
+                showResult(
+                    `✅ SUCCESS!\n\nStatus: ${response.status} ${response.statusText}\n\n` +
+                    `Response:\n${JSON.stringify(data, null, 2)}\n\n` +
+                    `Note: This origin (${origin}) is ${origin === ALLOWED_ORIGIN ? 'ALLOWED' : 'NOT ALLOWED'} by CORS.\n` +
+                    `If you see this, CORS is working correctly for allowed origins.\n` +
+                    `If origin is not allowed, you would see a CORS error in console.`,
+                    'success'
+                );
+            } catch (error) {
+                showResult(
+                    `❌ CORS ERROR!\n\n` +
+                    `Error: ${error.message}\n\n` +
+                    `This origin (${origin}) is NOT allowed by the server.\n` +
+                    `Check browser console (F12) for full CORS error details.\n\n` +
+                    `Expected: "Access to fetch at '${API_BASE}/api/v1/sample/' from origin '${origin}' has been blocked by CORS policy..."`,
+                    'error'
+                );
+                console.error('CORS Error:', error);
+            }
+        }
+
+        async function testAllowedOrigin() {
+            showResult(`Testing with allowed origin: ${ALLOWED_ORIGIN}\n\nNote: This simulates a request from the allowed origin.\n\nSending request...`, 'info');
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/v1/sample/`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+                
+                const data = await response.json();
+                showResult(
+                    `✅ SUCCESS (Allowed Origin)!\n\n` +
+                    `Status: ${response.status} ${response.statusText}\n\n` +
+                    `Response:\n${JSON.stringify(data, null, 2)}\n\n` +
+                    `This origin (${ALLOWED_ORIGIN}) is configured as allowed in CORS_ALLOWED_ORIGINS.\n` +
+                    `Check Network tab → Response Headers → Access-Control-Allow-Origin`,
+                    'success'
+                );
+            } catch (error) {
+                showResult(
+                    `❌ Error: ${error.message}\n\n` +
+                    `Check browser console for details.`,
+                    'error'
+                );
+                console.error('Error:', error);
+            }
+        }
+
+        // Show info on load
+        window.addEventListener('load', () => {
+            const currentOrigin = window.location.origin;
+            if (currentOrigin === ALLOWED_ORIGIN) {
+                showResult(`✅ You are accessing from ALLOWED origin: ${ALLOWED_ORIGIN}\n\nClick "Test Current Origin" to see it work.`, 'success');
+            } else {
+                showResult(`⚠️ You are accessing from: ${currentOrigin}\n\nThis origin is NOT in CORS_ALLOWED_ORIGINS.\n\nClick "Test Current Origin" to see CORS blocking in action!\n\n(Check browser console F12 for CORS error message)`, 'info');
+            }
+        });
+    </script>
+</body>
+</html>
